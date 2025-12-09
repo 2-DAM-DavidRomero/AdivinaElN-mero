@@ -46,8 +46,8 @@ fun AdvNumScren(
 
 @Composable
 fun IntroducirNum(advNumViewModel: AdvNumViewModel){
-    var numeroAAdivinar by remember { mutableStateOf("") }
-    var infoNumAdivinado by remember { mutableStateOf(0) }
+    val uiState by advNumViewModel.uiState
+
     Column(
         modifier = Modifier.fillMaxWidth().systemBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -59,7 +59,7 @@ fun IntroducirNum(advNumViewModel: AdvNumViewModel){
 
         OutlinedTextField(
 
-            value = numeroAAdivinar,
+            value = uiState.numeroIntroducido,
             onValueChange = { new ->
                 // permitir sólo dígitos y limitar longitud razonable (2 dígitos, porque 50 tiene 2)
                 val filtered = new.filter { it.isDigit() }
@@ -69,8 +69,8 @@ fun IntroducirNum(advNumViewModel: AdvNumViewModel){
                     val n = filtered.toIntOrNull() ?: 0
                     if (n > 50) "50" else filtered
                 }
-                numeroAAdivinar = limited
-                // limpiar error en typing
+                advNumViewModel.actualizarNumeroIntroducido(limited)
+
             },
             label = { Text("Número (1..50)") },
             singleLine = true,
@@ -81,45 +81,57 @@ fun IntroducirNum(advNumViewModel: AdvNumViewModel){
         Button(
             modifier = Modifier.width(150.dp),
             onClick = {
-                numeroAAdivinar.toIntOrNull()?.let { numero ->
-                    infoNumAdivinado = advNumViewModel.adivinar(numero)
+                uiState.numeroIntroducido.toIntOrNull()?.let { numero ->
+                    advNumViewModel.adivinar(numero)
                 }
             }
         ) {
             Text("ADIVINA")
         }
 
-        EstadoDelAdivinado(advNumViewModel,infoNumAdivinado)
+        EstadoDelAdivinado(advNumViewModel,uiState.resultado)
     }
 
 }
 @Composable
-fun EstadoDelAdivinado(advNumViewModel: AdvNumViewModel, num:Int){
+fun EstadoDelAdivinado(advNumViewModel: AdvNumViewModel, num: Int?){
     when (num){
-        1 -> MostarEstado("Arriba",Icons.Filled.KeyboardArrowUp)
-        0 -> MostarEstado("¡Felicidades!",null)
-        -1 -> MostarEstado("Abajo",Icons.Filled.KeyboardArrowDown)
+        1 -> MostarEstado("Arriba",Icons.Filled.KeyboardArrowUp,false,advNumViewModel)
+        0 -> MostarEstado("¡Felicidades!",null,true,advNumViewModel)
+        -1 -> MostarEstado("Abajo",Icons.Filled.KeyboardArrowDown,false,advNumViewModel)
     }
 }
 
 @Composable
-fun MostarEstado(texto: String, imgVector: ImageVector?){
-    Row {
-        if (imgVector != null) {
-            Icon(
-                imageVector = imgVector,
-                contentDescription = "Info Estado"
+fun MostarEstado(texto: String, imgVector: ImageVector?, mostrarBotonReinicio: Boolean,viewModel: AdvNumViewModel){
+    Column {
+        Row {
+            if (imgVector != null) {
+                Icon(
+                    imageVector = imgVector,
+                    contentDescription = "Info Estado"
+                )
+            }
+            Text(
+                fontSize = 24.sp,
+                text = texto
             )
+            if (imgVector != null) {
+                Icon(
+                    imageVector = imgVector,
+                    contentDescription = "Info Estado"
+                )
+            }
         }
-        Text(
-            fontSize = 24.sp,
-            text = texto
-        )
-        if (imgVector != null) {
-            Icon(
-                imageVector = imgVector,
-                contentDescription = "Info Estado"
-            )
+        if (mostrarBotonReinicio){
+            Button(
+                modifier = Modifier.width(150.dp),
+                onClick = {
+                    viewModel.reiniciar()
+                }
+            ) {
+                Text("REINICIAR")
+            }
         }
     }
 }
